@@ -1,84 +1,83 @@
-# BookStore — Web bán sách
+# Bookstore — React + Express
 
-Tính năng đã hoàn thành: **đăng ký, đăng nhập (email + Google), thông tin cá nhân, đổi mật khẩu**.
-Phân quyền 2 vai trò: `user` và `admin`. Bảo mật bằng **JWT**.
+A bookstore web app project from 2026, with a React storefront and an Express API backed by MongoDB. It includes customer shopping flows and role-protected administration.
 
-- **Frontend:** React + Vite + TypeScript + Tailwind CSS
-- **Backend:** Node + Express + TypeScript + MongoDB (Mongoose)
+## Features
 
-## Cấu trúc
+- Browse, search, filter by category, sort, paginate, and view book details.
+- Register and sign in with email/password or Google; edit profile details and change password.
+- Manage a cart and favorites, apply coupons, and place orders with shipping details.
+- Choose cash on delivery or online payment. MoMo and VNPay use a simulated flow by default; VNPay sandbox is available when configured.
+- View order history and status, cancel eligible orders, and review books from delivered orders.
+- Admin dashboard with sales statistics, plus book, category, order, customer, review, and coupon management.
+- JWT authentication with user and admin roles; Socket.IO delivers order updates.
+
+## Tech stack
+
+- Client: React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, Socket.IO Client.
+- Server: Node.js, Express, TypeScript, MongoDB with Mongoose, JWT, Socket.IO.
+- Authentication: email/password and Google OAuth.
+
+## Project structure
+
+```text
+client/                 React application
+  src/pages/            Storefront, account, order, and admin pages
+  src/components/       Shared UI components
+  src/api/              API clients
+server/                 Express API
+  src/routes/           HTTP route definitions
+  src/controllers/      Request handlers
+  src/models/           Mongoose models
+  src/seed/              Admin, book, and coupon seed scripts
+README.vi.md             Vietnamese documentation
 ```
-BookManager/
-├── client/   # React frontend
-└── server/   # Express + MongoDB backend
-```
 
-## Yêu cầu
-- Node.js 18+
-- MongoDB đang chạy (local `mongodb://127.0.0.1:27017` hoặc MongoDB Atlas)
+## Getting started
 
-## 1. Chạy Backend
+Requirements: Node.js 18 or later and a reachable MongoDB instance.
+
+Configure the server environment in `server/.env` before starting. Supported variables are `PORT`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`, `SERVER_URL`, `GOOGLE_CLIENT_ID`, `VNP_TMN_CODE`, `VNP_HASH_SECRET`, `VNP_URL`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Set a private `JWT_SECRET` and administrator credentials for your environment.
+
+For the client, optionally set `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` in `client/.env`. Google sign-in requires a matching OAuth client ID in the server and client configuration.
+
+Start the server in one terminal:
+
 ```bash
 cd server
-npm install            # đã cài sẵn
-cp .env.example .env    # (đã có .env mẫu) — chỉnh JWT_SECRET, MONGO_URI nếu cần
-npm run seed            # tạo tài khoản admin đầu tiên
-npm run dev             # chạy tại http://localhost:5000
+npm install
+npm run seed
+npm run dev
 ```
 
-Tài khoản admin mặc định (đổi trong `.env`):
-- Email: `admin@bookmanager.com`
-- Mật khẩu: `Admin@123`
+Start the client in another terminal:
 
-## 2. Chạy Frontend
 ```bash
 cd client
 npm install
-npm run dev             # chạy tại http://localhost:5173
+npm run dev
 ```
 
-Mở http://localhost:5173
+The Vite development server prints the local client URL. The API defaults to port 5000. Optional data scripts can be run from `server/` with `npm run seed:books` and `npm run seed:coupons`.
 
-## 3. Bật đăng nhập Google (tùy chọn)
-1. Vào [Google Cloud Console](https://console.cloud.google.com/) → tạo **OAuth 2.0 Client ID** (Web).
-2. Thêm `http://localhost:5173` vào **Authorized JavaScript origins**.
-3. Dán Client ID vào:
-   - `server/.env` → `GOOGLE_CLIENT_ID=...`
-   - `client/.env` → `VITE_GOOGLE_CLIENT_ID=...`
-4. Khởi động lại cả hai. Nút "Đăng nhập với Google" sẽ tự hiển thị.
+## API overview
 
-## API (auth)
-| Method | Route | Mô tả |
-|---|---|---|
-| POST | `/api/auth/register` | Đăng ký |
-| POST | `/api/auth/login` | Đăng nhập |
-| POST | `/api/auth/google` | Đăng nhập Google |
-| GET | `/api/auth/me` | Thông tin cá nhân (cần token) |
-| PUT | `/api/auth/profile` | Cập nhật tên/avatar (cần token) |
-| PUT | `/api/auth/change-password` | Đổi mật khẩu (cần token) |
+All routes use the `/api` prefix. Protected routes require a bearer token; admin routes additionally require the admin role.
 
-## Tính năng thương mại (đã hoàn thành)
-- **Sách:** danh sách + tìm kiếm + lọc thể loại + sắp xếp + phân trang, trang chi tiết sách
-- **Giỏ hàng:** thêm / cập nhật số lượng / xóa / tính tiền
-- **Đặt hàng:** điền tên/SĐT/địa chỉ, áp mã giảm giá, chọn thanh toán
-- **Thanh toán:** COD (chạy ngay) + MoMo/VNPay (chế độ giả lập test; điền key thật để bật cổng VNPay sandbox)
-- **Đơn hàng:** lịch sử + theo dõi trạng thái (kiểu Shopee), hủy đơn, thanh toán lại
-- **Đánh giá:** chỉ đánh giá được sách trong đơn đã giao
-- **Yêu thích:** thêm/bỏ, trang danh sách yêu thích
-- **Admin:** thống kê doanh thu + biểu đồ + top bán chạy, quản lý sách / thể loại / đơn hàng / khách hàng / đánh giá / mã giảm giá
+| Area | Routes |
+| --- | --- |
+| Health | `GET /health` |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/google`, `GET /auth/me`, `PUT /auth/profile`, `PUT /auth/change-password` |
+| Books | `GET /books`, `GET /books/featured`, `GET /books/categories`, `GET /books/:id` |
+| Cart | `GET /cart`, `POST /cart`, `PUT /cart/:bookId`, `DELETE /cart/:bookId`, `DELETE /cart` |
+| Orders | `POST /orders`, `GET /orders`, `GET /orders/:id`, `PUT /orders/:id/cancel` |
+| Coupons | `POST /coupons/validate` |
+| Reviews | `GET /reviews/book/:bookId`, `GET /reviews/can-review/:bookId`, `POST /reviews` |
+| Favorites | `GET /favorites`, `GET /favorites/ids`, `POST /favorites/:bookId` |
+| Payments | `POST /payment/create`, `POST /payment/simulate/confirm`, `GET /payment/vnpay/return` |
+| Admin | `/admin/stats`, `/admin/books`, `/admin/categories`, `/admin/orders`, `/admin/customers`, `/admin/reviews`, `/admin/coupons` |
 
-## Seed dữ liệu
-```bash
-cd server
-npm run seed          # tao admin
-npm run seed:books    # crawl ~100 sach that tu Open Library + dong bo the loai
-npm run seed:coupons  # tao ma giam gia mau (WELCOME10, SALE50K, FREESHIP, VIP20)
-```
+Vietnamese version: [README.vi.md](README.vi.md)
 
-## Bật cổng thanh toán VNPay thật (tùy chọn)
-Mặc định MoMo/VNPay chạy ở **chế độ giả lập** (trang test xác nhận thanh toán). Để dùng VNPay sandbox thật:
-1. Đăng ký merchant tại https://sandbox.vnpayment.vn → lấy `vnp_TmnCode` và `Hash Secret`.
-2. Điền vào `server/.env`: `VNP_TMN_CODE=...`, `VNP_HASH_SECRET=...`.
-3. Khởi động lại server. Đơn VNPay sẽ chuyển sang cổng sandbox thật.
+More projects: https://nguyenhaiminh.com
 
-> Tài khoản admin mẫu để vào trang Quản trị: `admin@bookmanager.com` / `Admin@123`
